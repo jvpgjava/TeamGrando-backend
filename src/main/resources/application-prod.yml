@@ -11,6 +11,13 @@ management:
 app:
   openapi:
     enabled: false
+  security:
+    jwt:
+      allow-ephemeral-dev-keys: false
+    mfa:
+      allow-ephemeral-dev-key: false
+    cookie:
+      secure: true
 
 springdoc:
   api-docs:

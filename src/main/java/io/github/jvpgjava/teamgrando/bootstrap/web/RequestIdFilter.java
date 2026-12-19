@@ -1,5 +1,6 @@
 package io.github.jvpgjava.teamgrando.bootstrap.web;
 
+import io.github.jvpgjava.teamgrando.common.security.ApiSecurityConstants;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,9 +18,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class RequestIdFilter extends OncePerRequestFilter {
 
-    public static final String HEADER_NAME = "X-Request-Id";
+    public static final String HEADER_NAME = ApiSecurityConstants.REQUEST_ID_HEADER;
     public static final String MDC_KEY = "traceId";
-    public static final String REQUEST_ATTRIBUTE = RequestIdFilter.class.getName() + ".REQUEST_ID";
+    public static final String REQUEST_ATTRIBUTE = ApiSecurityConstants.REQUEST_ID_ATTRIBUTE;
 
     private static final Pattern SAFE_REQUEST_ID = Pattern.compile("^[A-Za-z0-9._-]{8,64}$");
 

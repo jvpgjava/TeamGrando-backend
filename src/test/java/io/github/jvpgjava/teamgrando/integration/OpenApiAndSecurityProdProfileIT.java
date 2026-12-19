@@ -5,7 +5,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.SecureRandom;
+import java.util.Base64;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,11 +30,43 @@ import org.springframework.test.web.servlet.MockMvc;
 @ActiveProfiles("prod")
 class OpenApiAndSecurityProdProfileIT {
 
+    @TempDir static Path keyTempDir;
+
     @Autowired private MockMvc mockMvc;
 
     @DynamicPropertySource
-    static void configureDatasource(DynamicPropertyRegistry registry) {
+    static void configureProdTestProperties(DynamicPropertyRegistry registry) throws Exception {
         PostgresTestSupport.registerTestDatabaseProperties(registry);
+
+        KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
+        keyGen.initialize(2048);
+        KeyPair keyPair = keyGen.generateKeyPair();
+
+        Path privatePem = keyTempDir.resolve("test-jwt-private.pem");
+        Path publicPem = keyTempDir.resolve("test-jwt-public.pem");
+        Files.writeString(
+                privatePem,
+                "-----BEGIN "
+                        + "PRIVATE KEY-----\n"
+                        + Base64.getMimeEncoder(64, new byte[] {'\n'})
+                                .encodeToString(keyPair.getPrivate().getEncoded())
+                        + "\n-----END "
+                        + "PRIVATE KEY-----\n");
+        Files.writeString(
+                publicPem,
+                "-----BEGIN PUBLIC KEY-----\n"
+                        + Base64.getMimeEncoder(64, new byte[] {'\n'})
+                                .encodeToString(keyPair.getPublic().getEncoded())
+                        + "\n-----END PUBLIC KEY-----\n");
+
+        byte[] aesKey = new byte[32];
+        new SecureRandom().nextBytes(aesKey);
+
+        registry.add("app.security.jwt.private-key-path", () -> privatePem.toString());
+        registry.add("app.security.jwt.public-key-path", () -> publicPem.toString());
+        registry.add(
+                "app.security.mfa.encryption-key-base64",
+                () -> Base64.getEncoder().encodeToString(aesKey));
     }
 
     @Test

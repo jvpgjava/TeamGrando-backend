@@ -10,3 +10,11 @@ spring:
 app:
   openapi:
     enabled: true
+  security:
+    jwt:
+      allow-ephemeral-dev-keys: true
+    mfa:
+      allow-ephemeral-dev-key: true
+    cookie:
+      secure: true
+      allowed-origins: https://teamgrando.io

@@ -94,18 +94,8 @@ class OpenApiAndSecurityTestProfileIT {
     }
 
     @Test
-    void openApiRuntimeDocsAndV1GroupWorkInTestProfile() throws Exception {
-        MvcResult rootDocs =
-                mockMvc.perform(get("/api-docs"))
-                        .andExpect(status().isOk())
-                        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                        .andExpect(jsonPath("$.openapi").exists())
-                        .andExpect(jsonPath("$.info.title").value("Team Grando API"))
-                        .andExpect(jsonPath("$.info.version").value("v1"))
-                        .andReturn();
-        assertThat(rootDocs.getResponse().getContentAsString())
-                .doesNotContain("PRIVATE KEY", "DB_PASSWORD");
-
+    void openApiRuntimeDocsExposeF02EndpointsSchemasAndApiDocsInterfaceAnnotations()
+            throws Exception {
         MvcResult v1Docs =
                 mockMvc.perform(get("/api-docs/v1"))
                         .andExpect(status().isOk())
@@ -113,9 +103,83 @@ class OpenApiAndSecurityTestProfileIT {
                         .andExpect(jsonPath("$.openapi").exists())
                         .andExpect(jsonPath("$.info.title").value("Team Grando API"))
                         .andExpect(jsonPath("$.info.version").value("v1"))
+                        .andExpect(
+                                jsonPath("$.components.securitySchemes.bearerAuth.scheme")
+                                        .value("bearer"))
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/auth/login'].post.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/auth/refresh'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/auth/logout'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/auth/invitations/accept'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/auth/password/reset-request'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/auth/password/reset'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/auth/mfa/enroll'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/auth/mfa/verify'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(jsonPath("$.paths['/api/v1/me'].get.summary").isNotEmpty())
+                        .andExpect(jsonPath("$.paths['/api/v1/me'].patch.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/permissions'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/sessions'].get.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/sessions/{id}'].delete.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/consents'].get.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/consents'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/privacy-requests'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/privacy-requests/{id}'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/students'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/students'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/students/{id}'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/admin/students/{id}/invite'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/accounts/{id}'].patch.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/coach-assignments'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/admin/coach-assignments/{id}'].delete.summary")
+                                        .isNotEmpty())
+                        .andExpect(jsonPath("$.components.schemas.LoginRequest").exists())
+                        .andExpect(jsonPath("$.components.schemas.AuthTokensResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.MeProfileResponse").exists())
                         .andReturn();
         assertThat(v1Docs.getResponse().getContentAsString())
-                .doesNotContain("/api/v1/example", "/api/v1/hello");
+                .doesNotContain("PRIVATE KEY", "DB_PASSWORD", "/api/v1/example");
 
         mockMvc.perform(get("/api-docs/swagger-config"))
                 .andExpect(status().isOk())

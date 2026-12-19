@@ -5,3 +5,11 @@ spring:
 app:
   openapi:
     enabled: true
+  security:
+    jwt:
+      allow-ephemeral-dev-keys: true
+    mfa:
+      allow-ephemeral-dev-key: true
+    cookie:
+      secure: false
+      allowed-origins: http://localhost:4200,http://127.0.0.1:4200

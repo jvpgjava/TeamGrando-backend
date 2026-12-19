@@ -41,8 +41,8 @@ class PostgresFlywayMigrationIT {
 
         flyway.clean();
         MigrateResult firstMigration = flyway.migrate();
-        assertThat(firstMigration.migrationsExecuted).isEqualTo(1);
-        assertThat(firstMigration.targetSchemaVersion).isEqualTo("1");
+        assertThat(firstMigration.migrationsExecuted).isEqualTo(2);
+        assertThat(firstMigration.targetSchemaVersion).isEqualTo("2");
 
         MigrateResult secondMigration = flyway.migrate();
         assertThat(secondMigration.migrationsExecuted).isZero();
@@ -63,14 +63,27 @@ class PostgresFlywayMigrationIT {
                     publicTables.add(rs.getString(1));
                 }
             }
-            assertThat(publicTables).containsExactly("flyway_schema_history");
+            assertThat(publicTables)
+                    .containsExactly(
+                            "flyway_schema_history",
+                            "identity_account",
+                            "identity_audit_event",
+                            "identity_coach_assignment",
+                            "identity_consent",
+                            "identity_invitation",
+                            "identity_mfa_factor",
+                            "identity_mfa_recovery_code",
+                            "identity_password_reset_token",
+                            "identity_privacy_request",
+                            "identity_role_assignment",
+                            "identity_session");
         }
 
         try (Connection appConn = DriverManager.getConnection(url, appUser, appPassword);
                 Statement stmt = appConn.createStatement()) {
-            try (ResultSet rs = stmt.executeQuery("SELECT 1")) {
+            try (ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM identity_account")) {
                 assertThat(rs.next()).isTrue();
-                assertThat(rs.getInt(1)).isEqualTo(1);
+                assertThat(rs.getInt(1)).isZero();
             }
 
             assertThatThrownBy(

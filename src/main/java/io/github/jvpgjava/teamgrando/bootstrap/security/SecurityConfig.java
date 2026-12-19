@@ -11,6 +11,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 @Configuration
@@ -25,11 +26,21 @@ public class SecurityConfig {
         "/api-docs", "/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
     };
 
+    private static final String[] PUBLIC_AUTH_POST_PATHS = {
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/logout",
+        "/api/v1/auth/invitations/accept",
+        "/api/v1/auth/password/reset-request",
+        "/api/v1/auth/password/reset"
+    };
+
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             OpenApiProperties openApiProperties,
-            ProblemSecurityHandlers problemSecurityHandlers)
+            ProblemSecurityHandlers problemSecurityHandlers,
+            JwtAuthenticationFilter jwtAuthenticationFilter)
             throws Exception {
         return http.csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -48,12 +59,16 @@ public class SecurityConfig {
                         exceptions
                                 .authenticationEntryPoint(problemSecurityHandlers)
                                 .accessDeniedHandler(problemSecurityHandlers))
+                .addFilterBefore(
+                        jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(authorize -> {
                     authorize
                             .requestMatchers(HttpMethod.GET, ACTUATOR_HEALTH_PATHS)
                             .permitAll()
                             .requestMatchers("/actuator/**")
-                            .denyAll();
+                            .denyAll()
+                            .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_POST_PATHS)
+                            .permitAll();
                     if (openApiProperties.enabled()) {
                         authorize.requestMatchers(HttpMethod.GET, OPENAPI_PATHS).permitAll();
                     } else {

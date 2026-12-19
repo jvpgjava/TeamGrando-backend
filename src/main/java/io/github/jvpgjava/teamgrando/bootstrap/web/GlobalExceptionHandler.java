@@ -2,11 +2,15 @@ package io.github.jvpgjava.teamgrando.bootstrap.web;
 
 import io.github.jvpgjava.teamgrando.common.error.ErrorCode;
 import io.github.jvpgjava.teamgrando.common.error.FieldViolation;
+import io.github.jvpgjava.teamgrando.identity.domain.exception.IdentityException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -17,11 +21,14 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
@@ -30,6 +37,57 @@ public class GlobalExceptionHandler {
 
     public GlobalExceptionHandler(ProblemDetailsFactory problemDetailsFactory) {
         this.problemDetailsFactory = problemDetailsFactory;
+    }
+
+    @ExceptionHandler(IdentityException.class)
+    public ResponseEntity<ProblemDetail> handleIdentityException(
+            IdentityException ex, HttpServletRequest request) {
+        HttpStatus status = mapStatus(ex.errorCode());
+        ProblemDetail problem =
+                problemDetailsFactory.create(
+                        status, ex.errorCode(), mapTitle(ex.errorCode()), ex.getMessage(), request);
+        ResponseEntity.BodyBuilder builder =
+                ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON);
+        if (ex.errorCode() == ErrorCode.RATE_LIMITED && ex.retryAfterSeconds() != null) {
+            builder.header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.retryAfterSeconds()));
+        }
+        return builder.body(problem);
+    }
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ProblemDetail> handleMissingHeader(
+            MissingRequestHeaderException ex, HttpServletRequest request) {
+        if (HttpHeaders.IF_MATCH.equalsIgnoreCase(ex.getHeaderName())) {
+            return respond(
+                    HttpStatus.PRECONDITION_FAILED,
+                    problemDetailsFactory.create(
+                            HttpStatus.PRECONDITION_FAILED,
+                            ErrorCode.PRECONDITION_REQUIRED,
+                            "Pré-condição obrigatória",
+                            "O cabeçalho If-Match é obrigatório para esta atualização.",
+                            request));
+        }
+        return respond(
+                HttpStatus.BAD_REQUEST,
+                problemDetailsFactory.create(
+                        HttpStatus.BAD_REQUEST,
+                        ErrorCode.VALIDATION_ERROR,
+                        "Cabeçalho obrigatório ausente",
+                        "O cabeçalho obrigatório " + ex.getHeaderName() + " não foi informado.",
+                        request));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemDetail> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        return respond(
+                HttpStatus.BAD_REQUEST,
+                problemDetailsFactory.create(
+                        HttpStatus.BAD_REQUEST,
+                        ErrorCode.VALIDATION_ERROR,
+                        "Parâmetro inválido",
+                        "O parâmetro informado possui formato inválido.",
+                        request));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -89,7 +147,8 @@ public class GlobalExceptionHandler {
                         HttpStatus.BAD_REQUEST,
                         ErrorCode.MALFORMED_REQUEST,
                         "Requisição malformada",
-                        "O corpo da requisição não pôde ser interpretado.",
+                        "O corpo da requisição não pôde ser interpretado ou contém campos não"
+                                + " permitidos.",
                         request));
     }
 
@@ -179,5 +238,45 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
+    }
+
+    private static HttpStatus mapStatus(ErrorCode code) {
+        return switch (code) {
+            case VALIDATION_ERROR, MALFORMED_REQUEST -> HttpStatus.BAD_REQUEST;
+            case UNAUTHORIZED, INVALID_CREDENTIALS, INVALID_TOKEN -> HttpStatus.UNAUTHORIZED;
+            case FORBIDDEN, ACCOUNT_SUSPENDED, MFA_REQUIRED -> HttpStatus.FORBIDDEN;
+            case RESOURCE_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case METHOD_NOT_ALLOWED -> HttpStatus.METHOD_NOT_ALLOWED;
+            case UNSUPPORTED_MEDIA_TYPE -> HttpStatus.UNSUPPORTED_MEDIA_TYPE;
+            case CONFLICT, IDEMPOTENCY_CONFLICT, LAST_OWNER_PROTECTED -> HttpStatus.CONFLICT;
+            case PRECONDITION_REQUIRED, STALE_VERSION -> HttpStatus.PRECONDITION_FAILED;
+            case UNPROCESSABLE_ENTITY -> HttpStatus.UNPROCESSABLE_CONTENT;
+            case RATE_LIMITED -> HttpStatus.TOO_MANY_REQUESTS;
+            case INTERNAL_ERROR -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
+    }
+
+    private static String mapTitle(ErrorCode code) {
+        return switch (code) {
+            case VALIDATION_ERROR -> "Dados de entrada inválidos";
+            case MALFORMED_REQUEST -> "Requisição malformada";
+            case UNAUTHORIZED -> "Autenticação necessária";
+            case INVALID_CREDENTIALS -> "Credenciais inválidas";
+            case INVALID_TOKEN -> "Token inválido ou expirado";
+            case MFA_REQUIRED -> "Verificação MFA obrigatória";
+            case FORBIDDEN -> "Acesso negado";
+            case ACCOUNT_SUSPENDED -> "Conta suspensa";
+            case RESOURCE_NOT_FOUND -> "Recurso não encontrado";
+            case METHOD_NOT_ALLOWED -> "Método HTTP não permitido";
+            case UNSUPPORTED_MEDIA_TYPE -> "Tipo de mídia não suportado";
+            case CONFLICT -> "Conflito de estado";
+            case IDEMPOTENCY_CONFLICT -> "Conflito de idempotência";
+            case LAST_OWNER_PROTECTED -> "Último proprietário protegido";
+            case PRECONDITION_REQUIRED -> "Pré-condição obrigatória";
+            case STALE_VERSION -> "Versão desatualizada";
+            case UNPROCESSABLE_ENTITY -> "Regra de negócio violada";
+            case RATE_LIMITED -> "Limite de requisições excedido";
+            case INTERNAL_ERROR -> "Erro interno do servidor";
+        };
     }
 }

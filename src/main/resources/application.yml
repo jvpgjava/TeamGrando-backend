@@ -6,6 +6,9 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
   datasource:
     url: ${DB_URL}
     username: ${DB_USER}
@@ -53,6 +56,47 @@ management:
 app:
   openapi:
     enabled: false
+  security:
+    jwt:
+      key-id: ${JWT_KEY_ID:teamgrando-v1}
+      private-key-path: ${JWT_PRIVATE_KEY_PATH:}
+      public-key-path: ${JWT_PUBLIC_KEY_PATH:}
+      issuer: ${JWT_ISSUER:https://api.teamgrando.io}
+      audience: ${JWT_AUDIENCE:teamgrando-api}
+      access-token-ttl: 10m
+      refresh-inactivity-ttl: 7d
+      refresh-absolute-ttl: 30d
+      allow-ephemeral-dev-keys: false
+    mfa:
+      issuer: Team Grando
+      encryption-key-base64: ${MFA_ENCRYPTION_KEY_BASE64:}
+      allow-ephemeral-dev-key: false
+      recovery-code-count: 8
+    cookie:
+      refresh-name: tg_refresh
+      csrf-name: XSRF-TOKEN
+      csrf-header-name: X-XSRF-TOKEN
+      path: /api/v1/auth
+      secure: ${AUTH_COOKIE_SECURE:true}
+      same-site: Strict
+      allowed-origins: ${AUTH_ALLOWED_ORIGINS:https://teamgrando.io}
+    throttle:
+      login-max-attempts: 5
+      login-window: 15m
+      reset-max-attempts: 3
+      reset-window: 15m
+    invitation-ttl: 24h
+    password-reset-ttl: 15m
+    bootstrap-owner:
+      enabled: ${BOOTSTRAP_OWNER_ENABLED:false}
+      email: ${BOOTSTRAP_OWNER_EMAIL:}
+      display-name: ${BOOTSTRAP_OWNER_NAME:}
+      password: ${BOOTSTRAP_OWNER_PASSWORD:}
+    policy:
+      pilot-adult-only: ${POLICY_PILOT_ADULT_ONLY:true}
+      health-data-enabled: ${FEATURE_HEALTH_DATA_ENABLED:false}
+      terms-policy-version: 2026-12-v1
+      privacy-policy-version: 2026-12-v1
 
 springdoc:
   api-docs:
