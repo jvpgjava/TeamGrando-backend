@@ -1,0 +1,19 @@
+spring:
+  flyway:
+    clean-disabled: true
+
+management:
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+
+app:
+  openapi:
+    enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

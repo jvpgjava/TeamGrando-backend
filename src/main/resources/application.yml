@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: teamgrando-backend
+  profiles:
+    active: ${APP_PROFILE:local}
+  mvc:
+    problemdetails:
+      enabled: true
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      pool-name: teamgrando-hikari
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+      connection-timeout: 10000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    user: ${MIGRATION_DB_USER:${DB_USER}}
+    password: ${MIGRATION_DB_PASSWORD:${DB_PASSWORD}}
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    clean-disabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  error:
+    whitelabel:
+      enabled: false
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+
+app:
+  openapi:
+    enabled: false
+
+springdoc:
+  api-docs:
+    enabled: ${app.openapi.enabled:false}
+    path: /api-docs
+  swagger-ui:
+    enabled: ${app.openapi.enabled:false}
+    path: /api-docs/ui
+    try-it-out-enabled: false
+  default-produces-media-type: application/json
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] [traceId=%X{traceId:-none}] %logger{36} - %msg%n"
