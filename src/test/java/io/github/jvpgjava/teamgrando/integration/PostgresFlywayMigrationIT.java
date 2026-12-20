@@ -41,8 +41,8 @@ class PostgresFlywayMigrationIT {
 
         flyway.clean();
         MigrateResult firstMigration = flyway.migrate();
-        assertThat(firstMigration.migrationsExecuted).isEqualTo(4);
-        assertThat(firstMigration.targetSchemaVersion).isEqualTo("4");
+        assertThat(firstMigration.migrationsExecuted).isEqualTo(5);
+        assertThat(firstMigration.targetSchemaVersion).isEqualTo("5");
 
         MigrateResult secondMigration = flyway.migrate();
         assertThat(secondMigration.migrationsExecuted).isZero();
@@ -89,7 +89,10 @@ class PostgresFlywayMigrationIT {
                             "training_plan_assignment",
                             "training_plan_day",
                             "training_plan_version",
-                            "training_prescribed_exercise");
+                            "training_prescribed_exercise",
+                            "training_workout_correction",
+                            "training_workout_session",
+                            "training_workout_set");
         }
 
         try (Connection appConn = DriverManager.getConnection(url, appUser, appPassword);
