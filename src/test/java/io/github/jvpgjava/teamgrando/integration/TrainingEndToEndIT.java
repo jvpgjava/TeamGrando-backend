@@ -62,6 +62,8 @@ class TrainingEndToEndIT {
 
     @BeforeEach
     void resetState() {
+        jdbc.sql("DELETE FROM progression_rebuild_job").update();
+        jdbc.sql("DELETE FROM progression_exercise_daily").update();
         jdbc.sql("DELETE FROM training_workout_correction").update();
         jdbc.sql("DELETE FROM training_workout_set").update();
         jdbc.sql("DELETE FROM training_workout_session").update();

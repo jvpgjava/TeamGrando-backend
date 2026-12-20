@@ -41,8 +41,8 @@ class PostgresFlywayMigrationIT {
 
         flyway.clean();
         MigrateResult firstMigration = flyway.migrate();
-        assertThat(firstMigration.migrationsExecuted).isEqualTo(5);
-        assertThat(firstMigration.targetSchemaVersion).isEqualTo("5");
+        assertThat(firstMigration.migrationsExecuted).isEqualTo(6);
+        assertThat(firstMigration.targetSchemaVersion).isEqualTo("6");
 
         MigrateResult secondMigration = flyway.migrate();
         assertThat(secondMigration.migrationsExecuted).isZero();
@@ -84,6 +84,8 @@ class PostgresFlywayMigrationIT {
                             "media_asset_grant",
                             "notification_item",
                             "notification_preference",
+                            "progression_exercise_daily",
+                            "progression_rebuild_job",
                             "training_exercise",
                             "training_plan",
                             "training_plan_assignment",

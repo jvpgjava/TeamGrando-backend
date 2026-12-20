@@ -5,6 +5,7 @@ import io.github.jvpgjava.teamgrando.audit.domain.model.AuditOutcome;
 import io.github.jvpgjava.teamgrando.common.error.ApplicationException;
 import io.github.jvpgjava.teamgrando.common.error.ErrorCode;
 import io.github.jvpgjava.teamgrando.common.event.DomainEventEnvelope;
+import io.github.jvpgjava.teamgrando.common.event.DomainEventHandler;
 import io.github.jvpgjava.teamgrando.common.event.OutboxPublisherPort;
 import io.github.jvpgjava.teamgrando.common.time.TimeProvider;
 import io.github.jvpgjava.teamgrando.common.tx.TransactionPort;
@@ -33,6 +34,7 @@ public final class OutboxProcessorService implements OutboxPublisherPort, Outbox
     private final TransactionPort transactionPort;
     private final TimeProvider timeProvider;
     private final OutboxPolicySettings settings;
+    private final List<DomainEventHandler> extraHandlers;
 
     public OutboxProcessorService(
             OutboxRepository outboxRepository,
@@ -43,6 +45,28 @@ public final class OutboxProcessorService implements OutboxPublisherPort, Outbox
             TransactionPort transactionPort,
             TimeProvider timeProvider,
             OutboxPolicySettings settings) {
+        this(
+                outboxRepository,
+                inboxRepository,
+                payloadCodec,
+                notificationService,
+                auditUseCase,
+                transactionPort,
+                timeProvider,
+                settings,
+                List.of());
+    }
+
+    public OutboxProcessorService(
+            OutboxRepository outboxRepository,
+            InboxRepository inboxRepository,
+            PayloadCodecPort payloadCodec,
+            NotificationService notificationService,
+            RecordAuditUseCase auditUseCase,
+            TransactionPort transactionPort,
+            TimeProvider timeProvider,
+            OutboxPolicySettings settings,
+            List<DomainEventHandler> extraHandlers) {
         this.outboxRepository = outboxRepository;
         this.inboxRepository = inboxRepository;
         this.payloadCodec = payloadCodec;
@@ -51,6 +75,7 @@ public final class OutboxProcessorService implements OutboxPublisherPort, Outbox
         this.transactionPort = transactionPort;
         this.timeProvider = timeProvider;
         this.settings = settings;
+        this.extraHandlers = extraHandlers != null ? List.copyOf(extraHandlers) : List.of();
     }
 
     @Override
@@ -188,7 +213,21 @@ public final class OutboxProcessorService implements OutboxPublisherPort, Outbox
                         message.eventId());
             }
             default -> {
-                // Unknown/future event types are safely ignored by this consumer.
+                // Handled by domain-specific handlers below if registered.
+            }
+        }
+        if (!extraHandlers.isEmpty()) {
+            DomainEventEnvelope envelope =
+                    new DomainEventEnvelope(
+                            message.eventId(),
+                            message.eventType(),
+                            message.schemaVersion(),
+                            message.aggregateId(),
+                            message.createdAt(),
+                            message.traceId(),
+                            payload);
+            for (DomainEventHandler handler : extraHandlers) {
+                handler.handle(envelope);
             }
         }
     }

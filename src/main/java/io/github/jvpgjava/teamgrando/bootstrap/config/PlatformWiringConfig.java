@@ -3,6 +3,7 @@ package io.github.jvpgjava.teamgrando.bootstrap.config;
 import io.github.jvpgjava.teamgrando.audit.application.port.in.RecordAuditUseCase;
 import io.github.jvpgjava.teamgrando.audit.application.port.out.AuditRepository;
 import io.github.jvpgjava.teamgrando.audit.application.usecase.AuditService;
+import io.github.jvpgjava.teamgrando.common.event.DomainEventHandler;
 import io.github.jvpgjava.teamgrando.common.event.OutboxPublisherPort;
 import io.github.jvpgjava.teamgrando.common.time.TimeProvider;
 import io.github.jvpgjava.teamgrando.common.tx.TransactionPort;
@@ -31,6 +32,7 @@ import io.github.jvpgjava.teamgrando.notification.application.usecase.OutboxProc
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -72,7 +74,8 @@ public class PlatformWiringConfig {
             RecordAuditUseCase auditUseCase,
             TransactionPort transactionPort,
             TimeProvider timeProvider,
-            OutboxPolicySettings settings) {
+            OutboxPolicySettings settings,
+            List<DomainEventHandler> extraHandlers) {
         return new OutboxProcessorService(
                 outboxRepository,
                 inboxRepository,
@@ -81,7 +84,8 @@ public class PlatformWiringConfig {
                 auditUseCase,
                 transactionPort,
                 timeProvider,
-                settings);
+                settings,
+                extraHandlers);
     }
 
     @Bean

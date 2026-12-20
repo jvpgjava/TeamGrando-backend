@@ -263,6 +263,13 @@ class OpenApiAndSecurityTestProfileIT {
                                 jsonPath(
                                                 "$.paths['/api/v1/coach/students/{id}/workout-sessions'].get.summary")
                                         .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/progression'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/coach/students/{id}/progression'].get.summary")
+                                        .isNotEmpty())
                         .andExpect(jsonPath("$.components.schemas.LoginRequest").exists())
                         .andExpect(jsonPath("$.components.schemas.AuthTokensResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.MeProfileResponse").exists())
@@ -281,6 +288,9 @@ class OpenApiAndSecurityTestProfileIT {
                                 jsonPath("$.components.schemas.WorkoutCorrectionResponse").exists())
                         .andExpect(
                                 jsonPath("$.components.schemas.WorkoutSessionPageResponse")
+                                        .exists())
+                        .andExpect(
+                                jsonPath("$.components.schemas.ProgressionOverviewResponse")
                                         .exists())
                         .andReturn();
         assertThat(v1Docs.getResponse().getContentAsString())
