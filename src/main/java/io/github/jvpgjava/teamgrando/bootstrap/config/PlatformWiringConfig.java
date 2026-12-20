@@ -29,6 +29,8 @@ import io.github.jvpgjava.teamgrando.notification.application.port.out.OutboxRep
 import io.github.jvpgjava.teamgrando.notification.application.port.out.PayloadCodecPort;
 import io.github.jvpgjava.teamgrando.notification.application.usecase.NotificationService;
 import io.github.jvpgjava.teamgrando.notification.application.usecase.OutboxProcessorService;
+import io.github.jvpgjava.teamgrando.notification.domain.model.OutboxMessage;
+import io.github.jvpgjava.teamgrando.notification.domain.model.OutboxStatus;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -37,6 +39,7 @@ import java.util.UUID;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
@@ -63,6 +66,36 @@ public class PlatformWiringConfig {
             TimeProvider timeProvider) {
         return new NotificationService(
                 notificationRepository, preferenceRepository, transactionPort, timeProvider);
+    }
+
+    @Bean
+    @Primary
+    public OutboxPublisherPort outboxPublisherPort(
+            OutboxRepository outboxRepository,
+            PayloadCodecPort payloadCodec,
+            TimeProvider timeProvider,
+            OutboxPolicySettings settings) {
+        return event -> {
+            Instant now = timeProvider.now();
+            OutboxMessage message =
+                    new OutboxMessage(
+                            event.eventId(),
+                            event.type(),
+                            event.schemaVersion(),
+                            event.aggregateId(),
+                            event.traceId(),
+                            payloadCodec.encode(event.payload()),
+                            OutboxStatus.PENDING,
+                            0,
+                            settings.maxAttempts(),
+                            now,
+                            null,
+                            null,
+                            null,
+                            event.occurredAt(),
+                            null);
+            outboxRepository.insert(message);
+        };
     }
 
     @Bean

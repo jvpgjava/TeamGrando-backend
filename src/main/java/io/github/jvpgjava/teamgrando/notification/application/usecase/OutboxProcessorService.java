@@ -212,6 +212,17 @@ public final class OutboxProcessorService implements OutboxPublisherPort, Outbox
                         "Bem-vindo ao Team Grando. Sua conta foi ativada com sucesso.",
                         message.eventId());
             }
+            case "LedgerReversed.v1" -> {
+                UUID studentId = requireUuid(payload, "studentId");
+                UUID reversalId = requireUuid(payload, "reversalEntryId");
+                notificationService.deliverEventNotification(
+                        studentId,
+                        NotificationType.ECONOMY_REVERSAL,
+                        reversalId,
+                        "Ajuste auditado na sua conta",
+                        "Um lançamento de XP/Grando Coins foi revertido conforme auditoria.",
+                        message.eventId());
+            }
             default -> {
                 // Handled by domain-specific handlers below if registered.
             }

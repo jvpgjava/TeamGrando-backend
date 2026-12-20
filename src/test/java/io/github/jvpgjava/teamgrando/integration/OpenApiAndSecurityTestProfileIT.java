@@ -270,6 +270,25 @@ class OpenApiAndSecurityTestProfileIT {
                                 jsonPath(
                                                 "$.paths['/api/v1/coach/students/{id}/progression'].get.summary")
                                         .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/wallet'].get.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/ledger'].get.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/game/levels'].get.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/game/rules'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/game/rules'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/admin/game/rules/{id}/activate'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/game/reversals'].post.summary")
+                                        .isNotEmpty())
                         .andExpect(jsonPath("$.components.schemas.LoginRequest").exists())
                         .andExpect(jsonPath("$.components.schemas.AuthTokensResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.MeProfileResponse").exists())
@@ -292,6 +311,11 @@ class OpenApiAndSecurityTestProfileIT {
                         .andExpect(
                                 jsonPath("$.components.schemas.ProgressionOverviewResponse")
                                         .exists())
+                        .andExpect(jsonPath("$.components.schemas.WalletResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.LedgerPageResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.GameLevelsResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.GameRuleResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.ReversalResponse").exists())
                         .andReturn();
         assertThat(v1Docs.getResponse().getContentAsString())
                 .doesNotContain("PRIVATE KEY", "DB_PASSWORD", "/api/v1/example");

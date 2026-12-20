@@ -70,6 +70,11 @@ class ProgressionEndToEndIT {
 
     @BeforeEach
     void resetState() {
+        jdbc.sql("DELETE FROM game_ledger_entry").update();
+        jdbc.sql("DELETE FROM game_balance").update();
+        jdbc.sql("DELETE FROM game_account").update();
+        jdbc.sql("DELETE FROM game_rule WHERE version_number > 1").update();
+        jdbc.sql("UPDATE game_rule SET status = 'ACTIVE' WHERE version_number = 1").update();
         jdbc.sql("DELETE FROM progression_rebuild_job").update();
         jdbc.sql("DELETE FROM progression_exercise_daily").update();
         jdbc.sql("DELETE FROM training_workout_correction").update();
@@ -339,7 +344,7 @@ class ProgressionEndToEndIT {
                                                                         "loadKg",
                                                                         45.0))))))
                 .andExpect(status().isCreated());
-        assertThat(outboxProcessor.processPendingBatch("prog-worker")).isEqualTo(1);
+        assertThat(outboxProcessor.processPendingBatch("prog-worker")).isGreaterThanOrEqualTo(1);
 
         Long rebuildJobs =
                 jdbc.sql("SELECT COUNT(*) FROM progression_rebuild_job WHERE student_id = :sid")

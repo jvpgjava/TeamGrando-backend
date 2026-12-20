@@ -41,8 +41,8 @@ class PostgresFlywayMigrationIT {
 
         flyway.clean();
         MigrateResult firstMigration = flyway.migrate();
-        assertThat(firstMigration.migrationsExecuted).isEqualTo(6);
-        assertThat(firstMigration.targetSchemaVersion).isEqualTo("6");
+        assertThat(firstMigration.migrationsExecuted).isEqualTo(7);
+        assertThat(firstMigration.targetSchemaVersion).isEqualTo("7");
 
         MigrateResult secondMigration = flyway.migrate();
         assertThat(secondMigration.migrationsExecuted).isZero();
@@ -67,6 +67,10 @@ class PostgresFlywayMigrationIT {
                     .containsExactly(
                             "audit_entry",
                             "flyway_schema_history",
+                            "game_account",
+                            "game_balance",
+                            "game_ledger_entry",
+                            "game_rule",
                             "identity_account",
                             "identity_audit_event",
                             "identity_coach_assignment",

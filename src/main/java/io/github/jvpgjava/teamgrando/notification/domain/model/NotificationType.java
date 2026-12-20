@@ -4,5 +4,6 @@ public enum NotificationType {
     ACCOUNT_ACTIVATED,
     ASSET_READY,
     ASSET_REJECTED,
-    SYSTEM_SECURITY
+    SYSTEM_SECURITY,
+    ECONOMY_REVERSAL
 }

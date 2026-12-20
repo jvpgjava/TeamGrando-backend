@@ -118,6 +118,9 @@ app:
     lease-duration: 60s
     max-attempts: 5
     base-backoff: 5s
+  features:
+    rewards-enabled: ${FEATURE_REWARDS_ENABLED:false}
+    cash-prizes-enabled: ${FEATURE_CASH_PRIZES_ENABLED:false}
     poll-enabled: true
     poll-delay-ms: 5000
   email:
