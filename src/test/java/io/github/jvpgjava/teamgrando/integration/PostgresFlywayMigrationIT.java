@@ -41,8 +41,8 @@ class PostgresFlywayMigrationIT {
 
         flyway.clean();
         MigrateResult firstMigration = flyway.migrate();
-        assertThat(firstMigration.migrationsExecuted).isEqualTo(2);
-        assertThat(firstMigration.targetSchemaVersion).isEqualTo("2");
+        assertThat(firstMigration.migrationsExecuted).isEqualTo(3);
+        assertThat(firstMigration.targetSchemaVersion).isEqualTo("3");
 
         MigrateResult secondMigration = flyway.migrate();
         assertThat(secondMigration.migrationsExecuted).isZero();
@@ -65,6 +65,7 @@ class PostgresFlywayMigrationIT {
             }
             assertThat(publicTables)
                     .containsExactly(
+                            "audit_entry",
                             "flyway_schema_history",
                             "identity_account",
                             "identity_audit_event",
@@ -76,7 +77,13 @@ class PostgresFlywayMigrationIT {
                             "identity_password_reset_token",
                             "identity_privacy_request",
                             "identity_role_assignment",
-                            "identity_session");
+                            "identity_session",
+                            "infra_inbox",
+                            "infra_outbox",
+                            "media_asset",
+                            "media_asset_grant",
+                            "notification_item",
+                            "notification_preference");
         }
 
         try (Connection appConn = DriverManager.getConnection(url, appUser, appPassword);

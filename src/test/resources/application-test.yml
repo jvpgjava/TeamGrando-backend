@@ -10,6 +10,15 @@ spring:
 app:
   openapi:
     enabled: true
+  outbox:
+    poll-enabled: false
+  media:
+    root: ${java.io.tmpdir}/teamgrando-media-test
+    max-image-bytes: 1048576
+    max-document-bytes: 2097152
+    max-video-bytes: 5242880
+    user-quota-bytes: 10485760
+    retention-days: 30
   security:
     jwt:
       allow-ephemeral-dev-keys: true

@@ -174,9 +174,34 @@ class OpenApiAndSecurityTestProfileIT {
                                 jsonPath(
                                                 "$.paths['/api/v1/admin/coach-assignments/{id}'].delete.summary")
                                         .isNotEmpty())
+                        .andExpect(jsonPath("$.paths['/api/v1/assets'].post.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/assets/{id}'].get.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/assets/{id}/download'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/assets/{id}'].delete.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/notifications'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/notifications/{id}'].patch.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/me/notification-preferences'].patch.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/audit'].get.summary").isNotEmpty())
                         .andExpect(jsonPath("$.components.schemas.LoginRequest").exists())
                         .andExpect(jsonPath("$.components.schemas.AuthTokensResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.MeProfileResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.AssetMetadataResponse").exists())
+                        .andExpect(
+                                jsonPath("$.components.schemas.NotificationPageResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.AuditPageResponse").exists())
                         .andReturn();
         assertThat(v1Docs.getResponse().getContentAsString())
                 .doesNotContain("PRIVATE KEY", "DB_PASSWORD", "/api/v1/example");

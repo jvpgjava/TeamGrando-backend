@@ -6,9 +6,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
-@Component
 public class NoOpIdentityNotificationAdapter implements IdentityNotificationPort {
 
     private static final Logger log =

@@ -1,5 +1,6 @@
 package io.github.jvpgjava.teamgrando.bootstrap.config;
 
+import io.github.jvpgjava.teamgrando.common.event.OutboxPublisherPort;
 import io.github.jvpgjava.teamgrando.common.time.TimeProvider;
 import io.github.jvpgjava.teamgrando.common.tx.TransactionPort;
 import io.github.jvpgjava.teamgrando.identity.adapter.in.web.support.AuthCookieSettings;
@@ -127,6 +128,7 @@ public class IdentityWiringConfig {
             AccessTokenPort accessTokenPort,
             AuthThrottlePort throttlePort,
             IdentityNotificationPort notificationPort,
+            OutboxPublisherPort outboxPublisher,
             TransactionPort transactionPort,
             TimeProvider timeProvider,
             IdentityPolicySettings settings) {
@@ -143,6 +145,7 @@ public class IdentityWiringConfig {
                 accessTokenPort,
                 throttlePort,
                 notificationPort,
+                outboxPublisher,
                 transactionPort,
                 timeProvider,
                 settings);

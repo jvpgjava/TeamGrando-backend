@@ -6,6 +6,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 105MB
   jackson:
     deserialization:
       fail-on-unknown-properties: true
@@ -97,6 +101,29 @@ app:
       health-data-enabled: ${FEATURE_HEALTH_DATA_ENABLED:false}
       terms-policy-version: 2026-12-v1
       privacy-policy-version: 2026-12-v1
+  media:
+    root: ${MEDIA_ROOT:${java.io.tmpdir}/teamgrando-media}
+    max-image-bytes: 10485760
+    max-document-bytes: 26214400
+    max-video-bytes: 104857600
+    user-quota-bytes: ${MEDIA_USER_QUOTA_BYTES:262144000}
+    retention-days: ${MEDIA_RETENTION_DAYS:30}
+    scanner:
+      mode: ${MEDIA_SCANNER_MODE:basic}
+      clamav-host: ${SCAN_CLAMAV_HOST:127.0.0.1}
+      clamav-port: ${SCAN_CLAMAV_PORT:3310}
+      timeout-ms: ${SCAN_CLAMAV_TIMEOUT_MS:5000}
+  outbox:
+    batch-size: 20
+    lease-duration: 60s
+    max-attempts: 5
+    base-backoff: 5s
+    poll-enabled: true
+    poll-delay-ms: 5000
+  email:
+    smtp-host: ${SMTP_HOST:}
+    smtp-port: ${SMTP_PORT:587}
+    from: ${SMTP_FROM:no-reply@teamgrando.io}
 
 springdoc:
   api-docs:

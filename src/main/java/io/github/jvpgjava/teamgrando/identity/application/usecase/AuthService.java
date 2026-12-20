@@ -1,6 +1,8 @@
 package io.github.jvpgjava.teamgrando.identity.application.usecase;
 
 import io.github.jvpgjava.teamgrando.common.error.ErrorCode;
+import io.github.jvpgjava.teamgrando.common.event.DomainEventEnvelope;
+import io.github.jvpgjava.teamgrando.common.event.OutboxPublisherPort;
 import io.github.jvpgjava.teamgrando.common.time.TimeProvider;
 import io.github.jvpgjava.teamgrando.common.tx.TransactionPort;
 import io.github.jvpgjava.teamgrando.identity.application.IdentityPolicySettings;
@@ -33,6 +35,7 @@ import io.github.jvpgjava.teamgrando.identity.domain.model.SessionTransport;
 import io.github.jvpgjava.teamgrando.identity.domain.service.PasswordPolicy;
 import io.github.jvpgjava.teamgrando.identity.domain.service.TotpGenerator;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.UUID;
@@ -55,6 +58,7 @@ public final class AuthService implements AuthUseCase {
     private final AccessTokenPort accessTokenPort;
     private final AuthThrottlePort throttlePort;
     private final IdentityNotificationPort notificationPort;
+    private final OutboxPublisherPort outboxPublisher;
     private final TransactionPort transactionPort;
     private final TimeProvider timeProvider;
     private final IdentityPolicySettings settings;
@@ -75,6 +79,42 @@ public final class AuthService implements AuthUseCase {
             TransactionPort transactionPort,
             TimeProvider timeProvider,
             IdentityPolicySettings settings) {
+        this(
+                accountRepository,
+                sessionRepository,
+                invitationRepository,
+                resetTokenRepository,
+                mfaRepository,
+                consentRepository,
+                auditRepository,
+                passwordHasher,
+                tokenCrypto,
+                accessTokenPort,
+                throttlePort,
+                notificationPort,
+                event -> {},
+                transactionPort,
+                timeProvider,
+                settings);
+    }
+
+    public AuthService(
+            AccountRepository accountRepository,
+            AuthSessionRepository sessionRepository,
+            InvitationRepository invitationRepository,
+            PasswordResetTokenRepository resetTokenRepository,
+            MfaRepository mfaRepository,
+            ConsentRepository consentRepository,
+            IdentityAuditRepository auditRepository,
+            PasswordHasherPort passwordHasher,
+            TokenCryptoPort tokenCrypto,
+            AccessTokenPort accessTokenPort,
+            AuthThrottlePort throttlePort,
+            IdentityNotificationPort notificationPort,
+            OutboxPublisherPort outboxPublisher,
+            TransactionPort transactionPort,
+            TimeProvider timeProvider,
+            IdentityPolicySettings settings) {
         this.accountRepository = accountRepository;
         this.sessionRepository = sessionRepository;
         this.invitationRepository = invitationRepository;
@@ -87,6 +127,7 @@ public final class AuthService implements AuthUseCase {
         this.accessTokenPort = accessTokenPort;
         this.throttlePort = throttlePort;
         this.notificationPort = notificationPort;
+        this.outboxPublisher = outboxPublisher;
         this.transactionPort = transactionPort;
         this.timeProvider = timeProvider;
         this.settings = settings;
@@ -459,6 +500,15 @@ public final class AuthService implements AuthUseCase {
                     "activated",
                     command.traceId(),
                     now);
+            outboxPublisher.publish(
+                    new DomainEventEnvelope(
+                            UUID.randomUUID(),
+                            "AccountActivated.v1",
+                            1,
+                            saved.id(),
+                            now,
+                            command.traceId(),
+                            Map.of("accountId", saved.id().toString())));
 
             return new AcceptInvitationResult(
                     saved.id(), saved.email().value(), saved.displayName());

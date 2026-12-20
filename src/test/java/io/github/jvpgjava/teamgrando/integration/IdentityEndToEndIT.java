@@ -108,6 +108,13 @@ class IdentityEndToEndIT {
 
     @BeforeEach
     void resetDatabaseAndAttachLogAppender() {
+        jdbc.sql("DELETE FROM infra_inbox").update();
+        jdbc.sql("DELETE FROM infra_outbox").update();
+        jdbc.sql("DELETE FROM audit_entry").update();
+        jdbc.sql("DELETE FROM notification_item").update();
+        jdbc.sql("DELETE FROM notification_preference").update();
+        jdbc.sql("DELETE FROM media_asset_grant").update();
+        jdbc.sql("DELETE FROM media_asset").update();
         jdbc.sql("DELETE FROM identity_audit_event").update();
         jdbc.sql("DELETE FROM identity_privacy_request").update();
         jdbc.sql("DELETE FROM identity_consent").update();

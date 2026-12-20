@@ -1,8 +1,8 @@
 package io.github.jvpgjava.teamgrando.bootstrap.web;
 
+import io.github.jvpgjava.teamgrando.common.error.ApplicationException;
 import io.github.jvpgjava.teamgrando.common.error.ErrorCode;
 import io.github.jvpgjava.teamgrando.common.error.FieldViolation;
-import io.github.jvpgjava.teamgrando.identity.domain.exception.IdentityException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
@@ -25,6 +25,7 @@ import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -39,9 +40,9 @@ public class GlobalExceptionHandler {
         this.problemDetailsFactory = problemDetailsFactory;
     }
 
-    @ExceptionHandler(IdentityException.class)
-    public ResponseEntity<ProblemDetail> handleIdentityException(
-            IdentityException ex, HttpServletRequest request) {
+    @ExceptionHandler(ApplicationException.class)
+    public ResponseEntity<ProblemDetail> handleApplicationException(
+            ApplicationException ex, HttpServletRequest request) {
         HttpStatus status = mapStatus(ex.errorCode());
         ProblemDetail problem =
                 problemDetailsFactory.create(
@@ -52,6 +53,19 @@ public class GlobalExceptionHandler {
             builder.header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.retryAfterSeconds()));
         }
         return builder.body(problem);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ProblemDetail> handleMaxUploadSize(
+            MaxUploadSizeExceededException ex, HttpServletRequest request) {
+        return respond(
+                HttpStatus.CONTENT_TOO_LARGE,
+                problemDetailsFactory.create(
+                        HttpStatus.CONTENT_TOO_LARGE,
+                        ErrorCode.PAYLOAD_TOO_LARGE,
+                        "Arquivo excede o tamanho máximo permitido",
+                        "O arquivo enviado ultrapassa o limite configurado.",
+                        request));
     }
 
     @ExceptionHandler(MissingRequestHeaderException.class)
@@ -247,11 +261,14 @@ public class GlobalExceptionHandler {
             case FORBIDDEN, ACCOUNT_SUSPENDED, MFA_REQUIRED -> HttpStatus.FORBIDDEN;
             case RESOURCE_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case METHOD_NOT_ALLOWED -> HttpStatus.METHOD_NOT_ALLOWED;
+            case PAYLOAD_TOO_LARGE -> HttpStatus.CONTENT_TOO_LARGE;
             case UNSUPPORTED_MEDIA_TYPE -> HttpStatus.UNSUPPORTED_MEDIA_TYPE;
+            case REQUESTED_RANGE_NOT_SATISFIABLE -> HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE;
             case CONFLICT, IDEMPOTENCY_CONFLICT, LAST_OWNER_PROTECTED -> HttpStatus.CONFLICT;
             case PRECONDITION_REQUIRED, STALE_VERSION -> HttpStatus.PRECONDITION_FAILED;
             case UNPROCESSABLE_ENTITY -> HttpStatus.UNPROCESSABLE_CONTENT;
             case RATE_LIMITED -> HttpStatus.TOO_MANY_REQUESTS;
+            case SERVICE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
             case INTERNAL_ERROR -> HttpStatus.INTERNAL_SERVER_ERROR;
         };
     }
@@ -268,7 +285,9 @@ public class GlobalExceptionHandler {
             case ACCOUNT_SUSPENDED -> "Conta suspensa";
             case RESOURCE_NOT_FOUND -> "Recurso não encontrado";
             case METHOD_NOT_ALLOWED -> "Método HTTP não permitido";
+            case PAYLOAD_TOO_LARGE -> "Payload excede o limite permitido";
             case UNSUPPORTED_MEDIA_TYPE -> "Tipo de mídia não suportado";
+            case REQUESTED_RANGE_NOT_SATISFIABLE -> "Intervalo de bytes inválido";
             case CONFLICT -> "Conflito de estado";
             case IDEMPOTENCY_CONFLICT -> "Conflito de idempotência";
             case LAST_OWNER_PROTECTED -> "Último proprietário protegido";
@@ -276,6 +295,7 @@ public class GlobalExceptionHandler {
             case STALE_VERSION -> "Versão desatualizada";
             case UNPROCESSABLE_ENTITY -> "Regra de negócio violada";
             case RATE_LIMITED -> "Limite de requisições excedido";
+            case SERVICE_UNAVAILABLE -> "Serviço temporariamente indisponível";
             case INTERNAL_ERROR -> "Erro interno do servidor";
         };
     }
