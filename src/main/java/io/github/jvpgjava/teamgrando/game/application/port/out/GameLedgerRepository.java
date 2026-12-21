@@ -13,6 +13,9 @@ public interface GameLedgerRepository {
 
     Optional<GameLedgerEntry> findById(UUID id);
 
+    List<GameLedgerEntry> findOriginalAwardsBySource(
+            UUID studentId, String sourceType, String sourceId);
+
     boolean existsAward(
             UUID studentId,
             GameAssetType assetType,

@@ -223,6 +223,51 @@ public final class OutboxProcessorService implements OutboxPublisherPort, Outbox
                         "Um lançamento de XP/Grando Coins foi revertido conforme auditoria.",
                         message.eventId());
             }
+            case "HabitApproved.v1" -> {
+                UUID studentId = requireUuid(payload, "studentId");
+                UUID checkinId = requireUuid(payload, "checkinId");
+                notificationService.deliverEventNotification(
+                        studentId,
+                        NotificationType.HABIT_REVIEWED,
+                        checkinId,
+                        "Check-in de hábito aprovado",
+                        "Seu registro de hábito foi aprovado.",
+                        message.eventId());
+            }
+            case "HabitRejected.v1" -> {
+                UUID studentId = requireUuid(payload, "studentId");
+                UUID checkinId = requireUuid(payload, "checkinId");
+                notificationService.deliverEventNotification(
+                        studentId,
+                        NotificationType.HABIT_REVIEWED,
+                        checkinId,
+                        "Check-in de hábito não aprovado",
+                        "Seu registro de hábito não foi aprovado. Você pode abrir recurso pelo"
+                                + " app.",
+                        message.eventId());
+            }
+            case "HabitRevoked.v1" -> {
+                UUID studentId = requireUuid(payload, "studentId");
+                UUID checkinId = requireUuid(payload, "checkinId");
+                notificationService.deliverEventNotification(
+                        studentId,
+                        NotificationType.HABIT_REVIEWED,
+                        checkinId,
+                        "Aprovação de hábito revogada",
+                        "A aprovação anterior foi revogada após revisão. Você pode abrir recurso.",
+                        message.eventId());
+            }
+            case "HabitAppealResolved.v1" -> {
+                UUID studentId = requireUuid(payload, "studentId");
+                UUID appealId = requireUuid(payload, "appealId");
+                notificationService.deliverEventNotification(
+                        studentId,
+                        NotificationType.HABIT_APPEAL_RESOLVED,
+                        appealId,
+                        "Decisão do seu recurso de hábito",
+                        "Seu recurso foi analisado e possui uma decisão disponível.",
+                        message.eventId());
+            }
             default -> {
                 // Handled by domain-specific handlers below if registered.
             }

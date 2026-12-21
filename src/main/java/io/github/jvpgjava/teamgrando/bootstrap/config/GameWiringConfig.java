@@ -98,6 +98,40 @@ public class GameWiringConfig {
                                     finishedAt,
                                     event.traceId()));
                 }
+            } else if ("HabitApproved.v1".equals(event.type())) {
+                String studentRaw = event.payload().get("studentId");
+                String checkinRaw = event.payload().get("checkinId");
+                String occurredRaw = event.payload().get("occurredAt");
+                if (studentRaw != null && checkinRaw != null) {
+                    Instant occurred =
+                            occurredRaw != null && !occurredRaw.isBlank()
+                                    ? Instant.parse(occurredRaw)
+                                    : event.occurredAt();
+                    gameEconomyUseCase.awardForEvent(
+                            new GameEconomyUseCase.AwardEventCommand(
+                                    UUID.fromString(studentRaw),
+                                    GameEventType.HABIT_APPROVED,
+                                    checkinRaw,
+                                    occurred,
+                                    event.traceId()));
+                }
+            } else if ("HabitRevoked.v1".equals(event.type())) {
+                String studentRaw = event.payload().get("studentId");
+                String checkinRaw = event.payload().get("checkinId");
+                String reviewerRaw = event.payload().get("reviewerId");
+                if (studentRaw != null && checkinRaw != null) {
+                    gameEconomyUseCase.reverseAwardsBySource(
+                            new GameEconomyUseCase.ReverseBySourceCommand(
+                                    UUID.fromString(studentRaw),
+                                    GameEventType.HABIT_APPROVED.name(),
+                                    checkinRaw,
+                                    reviewerRaw != null && !reviewerRaw.isBlank()
+                                            ? UUID.fromString(reviewerRaw)
+                                            : null,
+                                    "Reversão automática por revogação de check-in de hábito",
+                                    event.eventId(),
+                                    event.traceId()));
+                }
             }
         };
     }

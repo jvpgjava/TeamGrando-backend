@@ -289,6 +289,40 @@ class OpenApiAndSecurityTestProfileIT {
                         .andExpect(
                                 jsonPath("$.paths['/api/v1/admin/game/reversals'].post.summary")
                                         .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/habit-templates'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/habit-templates'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/habits'].get.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/habits'].post.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/habits/{id}'].patch.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/habits/{id}/checkins'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/habit-checkins'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/habit-reviews'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/admin/habit-checkins/{id}/review'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/me/habit-checkins/{id}/appeals'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/admin/appeals/{id}/resolve'].post.summary")
+                                        .isNotEmpty())
                         .andExpect(jsonPath("$.components.schemas.LoginRequest").exists())
                         .andExpect(jsonPath("$.components.schemas.AuthTokensResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.MeProfileResponse").exists())
@@ -316,6 +350,12 @@ class OpenApiAndSecurityTestProfileIT {
                         .andExpect(jsonPath("$.components.schemas.GameLevelsResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.GameRuleResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.ReversalResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.HabitTemplateResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.HabitGoalResponse").exists())
+                        .andExpect(
+                                jsonPath("$.components.schemas.HabitCheckinPageResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.ReviewResultResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.ResolveAppealResponse").exists())
                         .andReturn();
         assertThat(v1Docs.getResponse().getContentAsString())
                 .doesNotContain("PRIVATE KEY", "DB_PASSWORD", "/api/v1/example");

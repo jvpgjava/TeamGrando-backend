@@ -657,6 +657,82 @@ class GameEconomyDomainAndApplicationTest {
                 .isInstanceOf(GameException.class);
     }
 
+    @Test
+    void reverseAwardsBySourceReversesAllPositiveEntriesIdempotently() {
+        InMemoryAccountRepo accountRepo = new InMemoryAccountRepo();
+        InMemoryBalanceRepo balanceRepo = new InMemoryBalanceRepo();
+        InMemoryRuleRepo ruleRepo = new InMemoryRuleRepo();
+        InMemoryLedgerRepo ledgerRepo = new InMemoryLedgerRepo();
+        Instant now = Instant.parse("2026-12-19T12:00:00Z");
+        ruleRepo.insert(
+                new GameRule(
+                        UUID.randomUUID(),
+                        GameEventType.HABIT_APPROVED,
+                        1,
+                        GameRuleStatus.ACTIVE,
+                        25,
+                        10,
+                        5,
+                        10,
+                        now.minusSeconds(3600),
+                        "Hábito aprovado",
+                        null,
+                        null,
+                        now,
+                        now));
+        GameEconomyService service =
+                new GameEconomyService(
+                        accountRepo,
+                        balanceRepo,
+                        ruleRepo,
+                        ledgerRepo,
+                        id -> ZoneId.of("America/Sao_Paulo"),
+                        event -> {},
+                        cmd -> {},
+                        Supplier::get,
+                        () -> now,
+                        new GameFeatureSettings(false, false));
+
+        UUID student = UUID.randomUUID();
+        UUID reviewer = UUID.randomUUID();
+        String checkinId = UUID.randomUUID().toString();
+
+        service.awardForEvent(
+                new GameEconomyUseCase.AwardEventCommand(
+                        student, GameEventType.HABIT_APPROVED, checkinId, now, "t-hab"));
+        assertThat(service.getMyWallet(student).xp()).isEqualTo(25L);
+        assertThat(service.getMyWallet(student).availableGc()).isEqualTo(5L);
+
+        UUID revIdem = UUID.randomUUID();
+        int reversed =
+                service.reverseAwardsBySource(
+                        new GameEconomyUseCase.ReverseBySourceCommand(
+                                student,
+                                GameEventType.HABIT_APPROVED.name(),
+                                checkinId,
+                                reviewer,
+                                "Revogação de evidência",
+                                revIdem,
+                                "t-rev-src"));
+        assertThat(reversed).isEqualTo(3);
+        assertThat(service.getMyWallet(student).xp()).isZero();
+        assertThat(service.getMyWallet(student).availableGc()).isZero();
+        assertThat(service.reconcileBalances(student).balanced()).isTrue();
+
+        // Idempotent replay produces 0 additional reversals
+        int replay =
+                service.reverseAwardsBySource(
+                        new GameEconomyUseCase.ReverseBySourceCommand(
+                                student,
+                                GameEventType.HABIT_APPROVED.name(),
+                                checkinId,
+                                reviewer,
+                                "Revogação de evidência",
+                                revIdem,
+                                "t-rev-src-2"));
+        assertThat(replay).isZero();
+    }
+
     private static final class InMemoryAccountRepo implements GameAccountRepository {
         private final Map<UUID, GameAccount> store = new HashMap<>();
 
@@ -759,6 +835,19 @@ class GameEconomyDomainAndApplicationTest {
         @Override
         public Optional<GameLedgerEntry> findById(UUID id) {
             return entries.stream().filter(e -> e.id().equals(id)).findFirst();
+        }
+
+        @Override
+        public List<GameLedgerEntry> findOriginalAwardsBySource(
+                UUID studentId, String sourceType, String sourceId) {
+            return entries.stream()
+                    .filter(e ->
+                            !e.isReversal()
+                                    && e.delta() > 0
+                                    && e.studentId().equals(studentId)
+                                    && e.sourceType().equals(sourceType)
+                                    && e.sourceId().equals(sourceId))
+                    .toList();
         }
 
         @Override

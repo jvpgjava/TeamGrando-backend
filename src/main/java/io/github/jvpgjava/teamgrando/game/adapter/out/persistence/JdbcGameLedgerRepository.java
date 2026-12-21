@@ -44,6 +44,21 @@ public class JdbcGameLedgerRepository implements GameLedgerRepository {
     }
 
     @Override
+    public List<GameLedgerEntry> findOriginalAwardsBySource(
+            UUID studentId, String sourceType, String sourceId) {
+        return jdbc.sql(
+                        BASE_SELECT
+                                + " WHERE student_id = :studentId AND source_type = :sourceType"
+                                + " AND source_id = :sourceId AND reversal_of_entry_id IS NULL"
+                                + " AND delta > 0 ORDER BY created_at ASC")
+                .param("studentId", studentId)
+                .param("sourceType", sourceType)
+                .param("sourceId", sourceId)
+                .query(this::mapRow)
+                .list();
+    }
+
+    @Override
     public boolean existsAward(
             UUID studentId,
             GameAssetType assetType,

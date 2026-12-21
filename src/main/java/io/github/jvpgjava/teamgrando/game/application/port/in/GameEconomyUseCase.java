@@ -28,6 +28,8 @@ public interface GameEconomyUseCase {
 
     AwardResult awardForEvent(AwardEventCommand command);
 
+    int reverseAwardsBySource(ReverseBySourceCommand command);
+
     ReconciliationReport reconcileBalances(UUID studentId);
 
     record AdminActor(UUID actorId, Set<String> roles, boolean mfaEnrollmentRequired) {}
@@ -102,6 +104,15 @@ public interface GameEconomyUseCase {
             int currentLevel,
             int levelUpBonusesAwarded,
             String skippedReason) {}
+
+    record ReverseBySourceCommand(
+            UUID studentId,
+            String sourceType,
+            String sourceId,
+            UUID actorId,
+            String reason,
+            UUID idempotencyKey,
+            String traceId) {}
 
     record ReconciliationReport(
             UUID studentId,

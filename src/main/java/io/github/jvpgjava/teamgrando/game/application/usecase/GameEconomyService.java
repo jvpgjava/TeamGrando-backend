@@ -475,6 +475,86 @@ public final class GameEconomyService implements GameEconomyUseCase {
     }
 
     @Override
+    public int reverseAwardsBySource(ReverseBySourceCommand command) {
+        Instant now = timeProvider.now();
+        return transactionPort.executeInTransaction(() -> {
+            List<GameLedgerEntry> originals =
+                    ledgerRepository.findOriginalAwardsBySource(
+                            command.studentId(), command.sourceType(), command.sourceId());
+            if (originals.isEmpty()) {
+                return 0;
+            }
+            GameAccount account = accountRepository.ensureAndLock(command.studentId(), now);
+            ZoneId studentZone = timezonePort.resolveTimezone(command.studentId());
+            LocalDate effectiveDate = now.atZone(studentZone).toLocalDate();
+            int reversedCount = 0;
+
+            for (GameLedgerEntry original : originals) {
+                if (command.idempotencyKey() != null
+                        && ledgerRepository
+                                .findReversalBySourceAndIdempotencyKey(
+                                        original.id(), command.idempotencyKey())
+                                .isPresent()) {
+                    continue;
+                }
+                long alreadyReversed = ledgerRepository.sumReversedPositiveAmount(original.id());
+                long remaining = original.delta() - alreadyReversed;
+                if (remaining <= 0) {
+                    continue;
+                }
+                GameLedgerEntry reversal =
+                        new GameLedgerEntry(
+                                UUID.randomUUID(),
+                                original.studentId(),
+                                original.assetType(),
+                                -remaining,
+                                "REVERSAL",
+                                original.id().toString(),
+                                original.ruleId(),
+                                original.ruleVersion(),
+                                original.id(),
+                                command.actorId(),
+                                command.reason(),
+                                command.idempotencyKey(),
+                                effectiveDate,
+                                now,
+                                now);
+                GameLedgerEntry savedReversal = ledgerRepository.insert(reversal);
+                GameBalance balance =
+                        balanceRepository.findOrCreate(
+                                original.studentId(), original.assetType(), now);
+                balance.applyReversal(remaining, now);
+                balanceRepository.save(balance);
+
+                int previousLevel = account.currentLevel();
+                if (original.assetType() == GameAssetType.XP) {
+                    account.applyNetXpAndReturnNewMilestoneLevels(balance.available(), now);
+                    accountRepository.update(account);
+                }
+
+                outboxPublisher.publish(
+                        new DomainEventEnvelope(
+                                UUID.randomUUID(),
+                                "LedgerReversed.v1",
+                                1,
+                                savedReversal.id(),
+                                now,
+                                command.traceId() != null ? command.traceId() : "habit-revoke",
+                                Map.of(
+                                        "reversalEntryId", savedReversal.id().toString(),
+                                        "sourceEntryId", original.id().toString(),
+                                        "studentId", original.studentId().toString(),
+                                        "assetType", original.assetType().name(),
+                                        "amount", String.valueOf(remaining),
+                                        "previousLevel", String.valueOf(previousLevel),
+                                        "currentLevel", String.valueOf(account.currentLevel()))));
+                reversedCount++;
+            }
+            return reversedCount;
+        });
+    }
+
+    @Override
     public ReconciliationReport reconcileBalances(UUID studentId) {
         Instant now = timeProvider.now();
         Map<GameAssetType, GameBalance> projected = balanceRepository.findByStudentId(studentId);

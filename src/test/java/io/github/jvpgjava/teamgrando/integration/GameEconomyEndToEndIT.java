@@ -67,6 +67,11 @@ class GameEconomyEndToEndIT {
 
     @BeforeEach
     void resetState() {
+        jdbc.sql("DELETE FROM habit_appeal").update();
+        jdbc.sql("DELETE FROM habit_review").update();
+        jdbc.sql("DELETE FROM habit_checkin").update();
+        jdbc.sql("DELETE FROM habit_goal").update();
+        jdbc.sql("DELETE FROM habit_template WHERE created_by IS NOT NULL").update();
         jdbc.sql("DELETE FROM game_ledger_entry").update();
         jdbc.sql("DELETE FROM game_balance").update();
         jdbc.sql("DELETE FROM game_account").update();
