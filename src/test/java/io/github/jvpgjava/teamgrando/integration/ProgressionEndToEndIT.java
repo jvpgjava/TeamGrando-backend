@@ -70,6 +70,11 @@ class ProgressionEndToEndIT {
 
     @BeforeEach
     void resetState() {
+        jdbc.sql("DELETE FROM nutrition_diet_item").update();
+        jdbc.sql("DELETE FROM nutrition_diet_plan").update();
+        jdbc.sql("DELETE FROM nutrition_meal_log").update();
+        jdbc.sql("DELETE FROM nutrition_label_scan").update();
+        jdbc.sql("DELETE FROM nutrition_food WHERE created_by IS NOT NULL").update();
         jdbc.sql("DELETE FROM habit_appeal").update();
         jdbc.sql("DELETE FROM habit_review").update();
         jdbc.sql("DELETE FROM habit_checkin").update();

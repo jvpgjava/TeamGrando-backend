@@ -323,6 +323,42 @@ class OpenApiAndSecurityTestProfileIT {
                                 jsonPath(
                                                 "$.paths['/api/v1/admin/appeals/{id}/resolve'].post.summary")
                                         .isNotEmpty())
+                        .andExpect(jsonPath("$.paths['/api/v1/foods'].get.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/meal-logs'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/meal-logs'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/meal-logs/{id}'].patch.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/meal-logs/{id}'].delete.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/nutrition-summary'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/label-scans'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/label-scans/{id}'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/me/label-scans/{id}/confirm'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/diet-plans'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/nutritionist/diet-plans'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/nutritionist/diet-plans/{id}/publish'].post.summary")
+                                        .isNotEmpty())
                         .andExpect(jsonPath("$.components.schemas.LoginRequest").exists())
                         .andExpect(jsonPath("$.components.schemas.AuthTokensResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.MeProfileResponse").exists())
@@ -356,6 +392,15 @@ class OpenApiAndSecurityTestProfileIT {
                                 jsonPath("$.components.schemas.HabitCheckinPageResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.ReviewResultResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.ResolveAppealResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.FoodPageResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.MealLogPageResponse").exists())
+                        .andExpect(
+                                jsonPath("$.components.schemas.NutritionSummaryResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.LabelScanResponse").exists())
+                        .andExpect(
+                                jsonPath("$.components.schemas.ConfirmLabelScanResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.DietPlansResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.DietPlanResponse").exists())
                         .andReturn();
         assertThat(v1Docs.getResponse().getContentAsString())
                 .doesNotContain("PRIVATE KEY", "DB_PASSWORD", "/api/v1/example");

@@ -132,6 +132,23 @@ public class GameWiringConfig {
                                     event.eventId(),
                                     event.traceId()));
                 }
+            } else if ("ReflectionRecorded.v1".equals(event.type())) {
+                String studentRaw = event.payload().get("studentId");
+                String logRaw = event.payload().get("logId");
+                String occurredRaw = event.payload().get("occurredAt");
+                if (studentRaw != null && logRaw != null) {
+                    Instant occurred =
+                            occurredRaw != null && !occurredRaw.isBlank()
+                                    ? Instant.parse(occurredRaw)
+                                    : event.occurredAt();
+                    gameEconomyUseCase.awardForEvent(
+                            new GameEconomyUseCase.AwardEventCommand(
+                                    UUID.fromString(studentRaw),
+                                    GameEventType.REFLECTION_RECORDED,
+                                    logRaw,
+                                    occurred,
+                                    event.traceId()));
+                }
             }
         };
     }

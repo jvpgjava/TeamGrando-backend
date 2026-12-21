@@ -123,6 +123,9 @@ app:
     cash-prizes-enabled: ${FEATURE_CASH_PRIZES_ENABLED:false}
     poll-enabled: true
     poll-delay-ms: 5000
+  nutrition:
+    diet-plans-enabled: ${FEATURE_DIET_PLANS_ENABLED:false}
+    ai-label-ocr-enabled: ${FEATURE_AI_LABEL_OCR_ENABLED:false}
   email:
     smtp-host: ${SMTP_HOST:}
     smtp-port: ${SMTP_PORT:587}
