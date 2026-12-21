@@ -359,6 +359,32 @@ class OpenApiAndSecurityTestProfileIT {
                                 jsonPath(
                                                 "$.paths['/api/v1/nutritionist/diet-plans/{id}/publish'].post.summary")
                                         .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/measurements'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/measurements'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/measurements/{id}'].patch.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/measurements/{id}'].delete.summary")
+                                        .isNotEmpty())
+                        .andExpect(jsonPath("$.paths['/api/v1/me/goals'].get.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/goals'].post.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/goals/{id}'].patch.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/me/goals/{id}/reflections'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/coach/students/{id}/shared-health-summary'].get.summary")
+                                        .isNotEmpty())
                         .andExpect(jsonPath("$.components.schemas.LoginRequest").exists())
                         .andExpect(jsonPath("$.components.schemas.AuthTokensResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.MeProfileResponse").exists())
@@ -401,6 +427,14 @@ class OpenApiAndSecurityTestProfileIT {
                                 jsonPath("$.components.schemas.ConfirmLabelScanResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.DietPlansResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.DietPlanResponse").exists())
+                        .andExpect(
+                                jsonPath("$.components.schemas.MeasurementPageResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.MeasurementResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.HealthGoalResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.GoalReflectionResponse").exists())
+                        .andExpect(
+                                jsonPath("$.components.schemas.SharedHealthSummaryResponse")
+                                        .exists())
                         .andReturn();
         assertThat(v1Docs.getResponse().getContentAsString())
                 .doesNotContain("PRIVATE KEY", "DB_PASSWORD", "/api/v1/example");

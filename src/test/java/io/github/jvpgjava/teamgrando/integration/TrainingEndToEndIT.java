@@ -62,6 +62,9 @@ class TrainingEndToEndIT {
 
     @BeforeEach
     void resetState() {
+        jdbc.sql("DELETE FROM health_goal_reflection").update();
+        jdbc.sql("DELETE FROM health_goal").update();
+        jdbc.sql("DELETE FROM health_measurement").update();
         jdbc.sql("DELETE FROM nutrition_diet_item").update();
         jdbc.sql("DELETE FROM nutrition_diet_plan").update();
         jdbc.sql("DELETE FROM nutrition_meal_log").update();
