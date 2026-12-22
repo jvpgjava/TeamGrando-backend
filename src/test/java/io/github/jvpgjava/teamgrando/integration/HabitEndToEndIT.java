@@ -78,6 +78,9 @@ class HabitEndToEndIT {
 
     @BeforeEach
     void resetState() {
+        jdbc.sql("DELETE FROM reward_stock_movement").update();
+        jdbc.sql("DELETE FROM reward_redemption").update();
+        jdbc.sql("DELETE FROM reward_product").update();
         jdbc.sql("DELETE FROM season_snapshot").update();
         jdbc.sql("DELETE FROM season_score_event").update();
         jdbc.sql("DELETE FROM season_score").update();

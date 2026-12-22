@@ -726,6 +726,72 @@ public final class GameEconomyService implements GameEconomyUseCase {
         });
     }
 
+    @Override
+    public void reserveGc(UUID studentId, long amount) {
+        Instant now = timeProvider.now();
+        transactionPort.executeInTransaction(() -> {
+            accountRepository.ensureAndLock(studentId, now);
+            GameBalance gc = balanceRepository.findOrCreate(studentId, GameAssetType.GC, now);
+            gc.reserve(amount, now);
+            balanceRepository.save(gc);
+            return null;
+        });
+    }
+
+    @Override
+    public void releaseReservedGc(UUID studentId, long amount) {
+        Instant now = timeProvider.now();
+        transactionPort.executeInTransaction(() -> {
+            accountRepository.ensureAndLock(studentId, now);
+            GameBalance gc = balanceRepository.findOrCreate(studentId, GameAssetType.GC, now);
+            gc.releaseReserved(amount, now);
+            balanceRepository.save(gc);
+            return null;
+        });
+    }
+
+    @Override
+    public void consumeReservedGc(
+            UUID studentId, long amount, UUID redemptionId, String reason, String traceId) {
+        Instant now = timeProvider.now();
+        String sourceType = "REDEMPTION_FULFILLED";
+        String sourceId = redemptionId.toString();
+        transactionPort.executeInTransaction(() -> {
+            accountRepository.ensureAndLock(studentId, now);
+            if (ledgerRepository.existsAward(
+                    studentId, GameAssetType.GC, sourceType, sourceId, 1)) {
+                return null;
+            }
+            GameBalance gc = balanceRepository.findOrCreate(studentId, GameAssetType.GC, now);
+            gc.consumeReserved(amount, now);
+            balanceRepository.save(gc);
+
+            ZoneId studentZone = timezonePort.resolveTimezone(studentId);
+            LocalDate effectiveDate = now.atZone(studentZone).toLocalDate();
+            GameLedgerEntry debit =
+                    new GameLedgerEntry(
+                            UUID.randomUUID(),
+                            studentId,
+                            GameAssetType.GC,
+                            -amount,
+                            sourceType,
+                            sourceId,
+                            null,
+                            1,
+                            null,
+                            null,
+                            reason != null && !reason.isBlank()
+                                    ? reason.trim()
+                                    : "Consumo de Grando Coins por resgate concluído",
+                            null,
+                            effectiveDate,
+                            now,
+                            now);
+            ledgerRepository.insert(debit);
+            return null;
+        });
+    }
+
     private static void requireOwnerWithMfa(AdminActor actor) {
         if (actor == null || actor.roles() == null || !actor.roles().contains("OWNER")) {
             throw new GameException(

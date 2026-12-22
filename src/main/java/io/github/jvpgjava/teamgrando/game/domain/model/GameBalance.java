@@ -74,6 +74,48 @@ public final class GameBalance {
         this.updatedAt = Objects.requireNonNull(now, "now is required");
     }
 
+    public void reserve(long positiveAmount, Instant now) {
+        if (positiveAmount <= 0) {
+            throw new GameException(
+                    ErrorCode.UNPROCESSABLE_ENTITY, "Valor da reserva deve ser positivo.");
+        }
+        if (this.debt > 0) {
+            throw new GameException(
+                    ErrorCode.CONFLICT,
+                    "Existem pendências de saldo devedor em Grando Coins; novas trocas estão"
+                            + " temporariamente restritas até compensação.");
+        }
+        if (this.available < positiveAmount) {
+            throw new GameException(
+                    ErrorCode.UNPROCESSABLE_ENTITY,
+                    "Saldo disponível de Grando Coins insuficiente para reserva.");
+        }
+        this.available -= positiveAmount;
+        this.reserved += positiveAmount;
+        this.updatedAt = Objects.requireNonNull(now, "now is required");
+    }
+
+    public void releaseReserved(long positiveAmount, Instant now) {
+        if (positiveAmount <= 0 || this.reserved < positiveAmount) {
+            throw new GameException(
+                    ErrorCode.CONFLICT,
+                    "Saldo reservado insuficiente para liberação de Grando Coins.");
+        }
+        this.reserved -= positiveAmount;
+        this.available += positiveAmount;
+        this.updatedAt = Objects.requireNonNull(now, "now is required");
+    }
+
+    public void consumeReserved(long positiveAmount, Instant now) {
+        if (positiveAmount <= 0 || this.reserved < positiveAmount) {
+            throw new GameException(
+                    ErrorCode.CONFLICT,
+                    "Saldo reservado insuficiente para consumo de Grando Coins.");
+        }
+        this.reserved -= positiveAmount;
+        this.updatedAt = Objects.requireNonNull(now, "now is required");
+    }
+
     public long netBalance() {
         return available + reserved - debt;
     }

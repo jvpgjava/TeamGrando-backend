@@ -34,6 +34,13 @@ public interface GameEconomyUseCase {
 
     boolean awardSeasonCloseGc(AwardSeasonCloseGcCommand command);
 
+    void reserveGc(UUID studentId, long amount);
+
+    void releaseReservedGc(UUID studentId, long amount);
+
+    void consumeReservedGc(
+            UUID studentId, long amount, UUID redemptionId, String reason, String traceId);
+
     record AdminActor(UUID actorId, Set<String> roles, boolean mfaEnrollmentRequired) {}
 
     record WalletView(

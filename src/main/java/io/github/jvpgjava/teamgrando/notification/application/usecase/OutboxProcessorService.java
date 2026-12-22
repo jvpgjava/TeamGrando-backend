@@ -282,6 +282,39 @@ public final class OutboxProcessorService implements OutboxPublisherPort, Outbox
                             message.eventId());
                 }
             }
+            case "RedemptionReserved.v1" -> {
+                UUID studentId = requireUuid(payload, "studentId");
+                UUID redemptionId = requireUuid(payload, "redemptionId");
+                notificationService.deliverEventNotification(
+                        studentId,
+                        NotificationType.REDEMPTION_UPDATED,
+                        redemptionId,
+                        "Resgate reservado",
+                        "Seu pedido de resgate foi reservado e aguarda validação.",
+                        message.eventId());
+            }
+            case "RedemptionFulfilled.v1" -> {
+                UUID studentId = requireUuid(payload, "studentId");
+                UUID redemptionId = requireUuid(payload, "redemptionId");
+                notificationService.deliverEventNotification(
+                        studentId,
+                        NotificationType.REDEMPTION_UPDATED,
+                        redemptionId,
+                        "Resgate concluído",
+                        "Seu resgate foi concluído. Consulte o comprovante no app.",
+                        message.eventId());
+            }
+            case "RedemptionCancelled.v1" -> {
+                UUID studentId = requireUuid(payload, "studentId");
+                UUID redemptionId = requireUuid(payload, "redemptionId");
+                notificationService.deliverEventNotification(
+                        studentId,
+                        NotificationType.REDEMPTION_UPDATED,
+                        redemptionId,
+                        "Resgate cancelado ou recusado",
+                        "As Grando Coins reservadas foram devolvidas ao seu saldo disponível.",
+                        message.eventId());
+            }
             default -> {
                 // Handled by domain-specific handlers below if registered.
             }

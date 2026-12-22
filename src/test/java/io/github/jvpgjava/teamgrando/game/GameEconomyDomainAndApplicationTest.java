@@ -787,6 +787,43 @@ class GameEconomyDomainAndApplicationTest {
                                         "t-sc-dup")))
                 .isFalse();
         assertThat(rewardsOnService.getMyWallet(student).availableGc()).isEqualTo(25L);
+
+        // GC reserve, release, consume & post-spend reversal keeping reconciliation balanced
+        UUID redemption1 = UUID.randomUUID();
+        rewardsOnService.reserveGc(student, 10L);
+        assertThat(rewardsOnService.getMyWallet(student).availableGc()).isEqualTo(15L);
+        assertThat(rewardsOnService.getMyWallet(student).reservedGc()).isEqualTo(10L);
+        assertThat(rewardsOnService.reconcileBalances(student).balanced()).isTrue();
+
+        rewardsOnService.releaseReservedGc(student, 10L);
+        assertThat(rewardsOnService.getMyWallet(student).availableGc()).isEqualTo(25L);
+        assertThat(rewardsOnService.getMyWallet(student).reservedGc()).isZero();
+
+        rewardsOnService.reserveGc(student, 25L);
+        rewardsOnService.consumeReservedGc(student, 25L, redemption1, "Resgate", "t-cons-1");
+        // Replay is idempotent
+        rewardsOnService.consumeReservedGc(student, 25L, redemption1, " ", "t-cons-2");
+        assertThat(rewardsOnService.getMyWallet(student).availableGc()).isZero();
+        assertThat(rewardsOnService.getMyWallet(student).reservedGc()).isZero();
+        assertThat(rewardsOnService.reconcileBalances(student).balanced()).isTrue();
+
+        // Guardrails on GameBalance reserve/release/consume
+        GameBalance gb = GameBalance.zero(student, GameAssetType.GC, now);
+        assertThatThrownBy(() -> gb.reserve(0L, now)).isInstanceOf(GameException.class);
+        assertThatThrownBy(() -> gb.reserve(5L, now))
+                .isInstanceOf(GameException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.UNPROCESSABLE_ENTITY);
+        assertThatThrownBy(() -> gb.releaseReserved(0L, now)).isInstanceOf(GameException.class);
+        assertThatThrownBy(() -> gb.releaseReserved(5L, now)).isInstanceOf(GameException.class);
+        assertThatThrownBy(() -> gb.consumeReserved(0L, now)).isInstanceOf(GameException.class);
+        assertThatThrownBy(() -> gb.consumeReserved(5L, now)).isInstanceOf(GameException.class);
+        gb.applyReversal(5L, now);
+        assertThat(gb.debt()).isEqualTo(5L);
+        assertThatThrownBy(() -> gb.reserve(1L, now))
+                .isInstanceOf(GameException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.CONFLICT);
     }
 
     private static final class InMemoryAccountRepo implements GameAccountRepository {

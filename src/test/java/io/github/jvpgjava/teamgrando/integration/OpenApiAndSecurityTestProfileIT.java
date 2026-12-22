@@ -412,6 +412,36 @@ class OpenApiAndSecurityTestProfileIT {
                         .andExpect(
                                 jsonPath("$.paths['/api/v1/admin/seasons/{id}/close'].post.summary")
                                         .isNotEmpty())
+                        .andExpect(jsonPath("$.paths['/api/v1/rewards'].get.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/redemptions'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/redemptions'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/redemptions/{id}'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/me/redemptions/{id}/cancel'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/rewards'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/rewards'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/rewards/{id}'].patch.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/redemptions'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/admin/redemptions/{id}/transition'].post.summary")
+                                        .isNotEmpty())
                         .andExpect(jsonPath("$.components.schemas.LoginRequest").exists())
                         .andExpect(jsonPath("$.components.schemas.AuthTokensResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.MeProfileResponse").exists())
@@ -469,6 +499,10 @@ class OpenApiAndSecurityTestProfileIT {
                                 jsonPath("$.components.schemas.SeasonParticipationResponse")
                                         .exists())
                         .andExpect(jsonPath("$.components.schemas.CloseSeasonResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.RewardCatalogResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.RewardProductResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.RedemptionResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.RedemptionPageResponse").exists())
                         .andReturn();
         assertThat(v1Docs.getResponse().getContentAsString())
                 .doesNotContain("PRIVATE KEY", "DB_PASSWORD", "/api/v1/example");
