@@ -5,5 +5,6 @@ public enum GameEventType {
     HABIT_APPROVED,
     REFLECTION_RECORDED,
     COURSE_COMPLETED,
-    LEVEL_UP
+    LEVEL_UP,
+    SEASON_CLOSED
 }

@@ -32,6 +32,8 @@ public interface GameEconomyUseCase {
 
     ReconciliationReport reconcileBalances(UUID studentId);
 
+    boolean awardSeasonCloseGc(AwardSeasonCloseGcCommand command);
+
     record AdminActor(UUID actorId, Set<String> roles, boolean mfaEnrollmentRequired) {}
 
     record WalletView(
@@ -112,6 +114,15 @@ public interface GameEconomyUseCase {
             UUID actorId,
             String reason,
             UUID idempotencyKey,
+            String traceId) {}
+
+    record AwardSeasonCloseGcCommand(
+            UUID studentId,
+            UUID seasonId,
+            int ruleVersion,
+            long gcAmount,
+            String tierName,
+            Instant closedAt,
             String traceId) {}
 
     record ReconciliationReport(

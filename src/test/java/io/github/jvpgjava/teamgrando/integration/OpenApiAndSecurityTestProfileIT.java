@@ -385,6 +385,33 @@ class OpenApiAndSecurityTestProfileIT {
                                 jsonPath(
                                                 "$.paths['/api/v1/coach/students/{id}/shared-health-summary'].get.summary")
                                         .isNotEmpty())
+                        .andExpect(jsonPath("$.paths['/api/v1/seasons'].get.summary").isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/seasons/{id}/ranking'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/me/seasons/{id}'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/seasons/{id}/participation'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath(
+                                                "$.paths['/api/v1/seasons/{id}/participation'].delete.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/seasons'].get.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/seasons'].post.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/seasons/{id}'].patch.summary")
+                                        .isNotEmpty())
+                        .andExpect(
+                                jsonPath("$.paths['/api/v1/admin/seasons/{id}/close'].post.summary")
+                                        .isNotEmpty())
                         .andExpect(jsonPath("$.components.schemas.LoginRequest").exists())
                         .andExpect(jsonPath("$.components.schemas.AuthTokensResponse").exists())
                         .andExpect(jsonPath("$.components.schemas.MeProfileResponse").exists())
@@ -435,6 +462,13 @@ class OpenApiAndSecurityTestProfileIT {
                         .andExpect(
                                 jsonPath("$.components.schemas.SharedHealthSummaryResponse")
                                         .exists())
+                        .andExpect(jsonPath("$.components.schemas.SeasonResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.RankingPageResponse").exists())
+                        .andExpect(jsonPath("$.components.schemas.MySeasonStatusResponse").exists())
+                        .andExpect(
+                                jsonPath("$.components.schemas.SeasonParticipationResponse")
+                                        .exists())
+                        .andExpect(jsonPath("$.components.schemas.CloseSeasonResponse").exists())
                         .andReturn();
         assertThat(v1Docs.getResponse().getContentAsString())
                 .doesNotContain("PRIVATE KEY", "DB_PASSWORD", "/api/v1/example");

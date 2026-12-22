@@ -731,6 +731,62 @@ class GameEconomyDomainAndApplicationTest {
                                 revIdem,
                                 "t-rev-src-2"));
         assertThat(replay).isZero();
+
+        // Season close GC: disabled when rewardsEnabled=false
+        UUID seasonId = UUID.randomUUID();
+        assertThat(
+                        service.awardSeasonCloseGc(
+                                new GameEconomyUseCase.AwardSeasonCloseGcCommand(
+                                        student,
+                                        seasonId,
+                                        1,
+                                        25L,
+                                        "Lenda Grando",
+                                        now,
+                                        "t-sc-off")))
+                .isFalse();
+
+        // Enabled when rewardsEnabled=true, idempotent on replay
+        GameEconomyService rewardsOnService =
+                new GameEconomyService(
+                        accountRepo,
+                        balanceRepo,
+                        ruleRepo,
+                        ledgerRepo,
+                        id -> ZoneId.of("America/Sao_Paulo"),
+                        event -> {},
+                        cmd -> {},
+                        Supplier::get,
+                        () -> now,
+                        new GameFeatureSettings(true, false));
+        assertThat(
+                        rewardsOnService.awardSeasonCloseGc(
+                                new GameEconomyUseCase.AwardSeasonCloseGcCommand(
+                                        student,
+                                        seasonId,
+                                        1,
+                                        0L,
+                                        "Peso de Papel",
+                                        now,
+                                        "t-sc-zero")))
+                .isFalse();
+        assertThat(
+                        rewardsOnService.awardSeasonCloseGc(
+                                new GameEconomyUseCase.AwardSeasonCloseGcCommand(
+                                        student, seasonId, 1, 25L, "Lenda Grando", now, "t-sc-1")))
+                .isTrue();
+        assertThat(
+                        rewardsOnService.awardSeasonCloseGc(
+                                new GameEconomyUseCase.AwardSeasonCloseGcCommand(
+                                        student,
+                                        seasonId,
+                                        1,
+                                        25L,
+                                        "Lenda Grando",
+                                        now,
+                                        "t-sc-dup")))
+                .isFalse();
+        assertThat(rewardsOnService.getMyWallet(student).availableGc()).isEqualTo(25L);
     }
 
     private static final class InMemoryAccountRepo implements GameAccountRepository {

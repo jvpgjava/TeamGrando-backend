@@ -321,7 +321,8 @@ public final class GameEconomyService implements GameEconomyUseCase {
                                     "assetType", original.assetType().name(),
                                     "amount", String.valueOf(command.amount()),
                                     "previousLevel", String.valueOf(previousLevel),
-                                    "currentLevel", String.valueOf(account.currentLevel()))));
+                                    "currentLevel", String.valueOf(account.currentLevel()),
+                                    "originalEffectiveAt", original.effectiveAt().toString())));
 
             auditUseCase.record(
                     new RecordAuditUseCase.RecordAuditCommand(
@@ -547,7 +548,8 @@ public final class GameEconomyService implements GameEconomyUseCase {
                                         "assetType", original.assetType().name(),
                                         "amount", String.valueOf(remaining),
                                         "previousLevel", String.valueOf(previousLevel),
-                                        "currentLevel", String.valueOf(account.currentLevel()))));
+                                        "currentLevel", String.valueOf(account.currentLevel()),
+                                        "originalEffectiveAt", original.effectiveAt().toString())));
                 reversedCount++;
             }
             return reversedCount;
@@ -655,7 +657,73 @@ public final class GameEconomyService implements GameEconomyUseCase {
                                 "delta", String.valueOf(amount),
                                 "sourceType", sourceType,
                                 "sourceId", sourceId,
-                                "ruleVersion", String.valueOf(rule.versionNumber()))));
+                                "ruleVersion", String.valueOf(rule.versionNumber()),
+                                "effectiveAt", effectiveAt.toString())));
+    }
+
+    @Override
+    public boolean awardSeasonCloseGc(AwardSeasonCloseGcCommand command) {
+        if (!featureSettings.rewardsEnabled() || command.gcAmount() <= 0) {
+            return false;
+        }
+        Instant now = timeProvider.now();
+        Instant effectiveAt = command.closedAt() != null ? command.closedAt() : now;
+        String sourceType = GameEventType.SEASON_CLOSED.name();
+        String sourceId = command.seasonId().toString();
+
+        return transactionPort.executeInTransaction(() -> {
+            accountRepository.ensureAndLock(command.studentId(), now);
+            if (ledgerRepository.existsAward(
+                    command.studentId(),
+                    GameAssetType.GC,
+                    sourceType,
+                    sourceId,
+                    command.ruleVersion())) {
+                return false;
+            }
+            ZoneId studentZone = timezonePort.resolveTimezone(command.studentId());
+            LocalDate effectiveDate = effectiveAt.atZone(studentZone).toLocalDate();
+            GameLedgerEntry entry =
+                    new GameLedgerEntry(
+                            UUID.randomUUID(),
+                            command.studentId(),
+                            GameAssetType.GC,
+                            command.gcAmount(),
+                            sourceType,
+                            sourceId,
+                            null,
+                            command.ruleVersion(),
+                            null,
+                            null,
+                            "Recompensa de encerramento de temporada (" + command.tierName() + ")",
+                            null,
+                            effectiveDate,
+                            effectiveAt,
+                            now);
+            ledgerRepository.insert(entry);
+            GameBalance balance =
+                    balanceRepository.findOrCreate(command.studentId(), GameAssetType.GC, now);
+            balance.credit(command.gcAmount(), now);
+            balanceRepository.save(balance);
+            outboxPublisher.publish(
+                    new DomainEventEnvelope(
+                            UUID.randomUUID(),
+                            "LedgerPosted.v1",
+                            1,
+                            entry.id(),
+                            now,
+                            command.traceId() != null ? command.traceId() : "season-close",
+                            Map.of(
+                                    "entryId", entry.id().toString(),
+                                    "studentId", command.studentId().toString(),
+                                    "assetType", GameAssetType.GC.name(),
+                                    "delta", String.valueOf(command.gcAmount()),
+                                    "sourceType", sourceType,
+                                    "sourceId", sourceId,
+                                    "ruleVersion", String.valueOf(command.ruleVersion()),
+                                    "effectiveAt", effectiveAt.toString())));
+            return true;
+        });
     }
 
     private static void requireOwnerWithMfa(AdminActor actor) {

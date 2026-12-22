@@ -111,6 +111,12 @@ class MediaNotificationAuditIT {
 
     @BeforeEach
     void resetState() {
+        jdbc.sql("DELETE FROM season_snapshot").update();
+        jdbc.sql("DELETE FROM season_score_event").update();
+        jdbc.sql("DELETE FROM season_score").update();
+        jdbc.sql("DELETE FROM season_participation").update();
+        jdbc.sql("DELETE FROM season_rank_tier").update();
+        jdbc.sql("DELETE FROM season_period").update();
         jdbc.sql("DELETE FROM health_goal_reflection").update();
         jdbc.sql("DELETE FROM health_goal").update();
         jdbc.sql("DELETE FROM health_measurement").update();

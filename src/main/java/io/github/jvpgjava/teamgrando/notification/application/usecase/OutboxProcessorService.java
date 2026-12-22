@@ -268,6 +268,20 @@ public final class OutboxProcessorService implements OutboxPublisherPort, Outbox
                         "Seu recurso foi analisado e possui uma decisão disponível.",
                         message.eventId());
             }
+            case "SeasonClosed.v1" -> {
+                String studentRaw = payload.get("studentId");
+                if (studentRaw != null && !studentRaw.isBlank()) {
+                    UUID studentId = UUID.fromString(studentRaw);
+                    UUID seasonId = requireUuid(payload, "seasonId");
+                    notificationService.deliverEventNotification(
+                            studentId,
+                            NotificationType.SEASON_CLOSED,
+                            seasonId,
+                            "Temporada encerrada",
+                            "O resultado final da temporada foi consolidado e está disponível.",
+                            message.eventId());
+                }
+            }
             default -> {
                 // Handled by domain-specific handlers below if registered.
             }
